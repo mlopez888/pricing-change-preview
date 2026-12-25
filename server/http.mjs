@@ -2,17 +2,22 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { handleApiRequest } from './api.mjs';
+import { verifyPreview } from './stripeVerification.mjs';
 
 const MAX_BODY_BYTES = 16_384;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
-export function createHttpServer({ staticDir = null, store = null } = {}) {
+export function createHttpServer({ staticDir = null, store = null, stripe = null } = {}) {
   return createServer(async (request, response) => {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname.startsWith('/api/')) {
       try {
-        const body = ['/api/previews', '/api/reviews'].includes(pathname) && request.method === 'POST' ? await readJsonBody(request) : undefined;
-        const result = handleApiRequest({ method: request.method, pathname, body, store });
+        const body = ['/api/previews', '/api/reviews', '/api/stripe-verifications'].includes(pathname) && request.method === 'POST' ? await readJsonBody(request) : undefined;
+        const result = pathname === '/api/stripe-verifications'
+          ? request.method === 'POST'
+            ? { status: 200, body: await verifyPreview(body, stripe ?? {}) }
+            : { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST for this route.' } }, headers: { Allow: 'POST' } }
+          : handleApiRequest({ method: request.method, pathname, body, store });
         sendJson(response, result.status, result.body, result.headers);
       } catch (error) {
         const status = error.status ?? 500;

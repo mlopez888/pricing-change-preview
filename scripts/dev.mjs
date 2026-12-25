@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process';
 import { createHttpServer } from '../server/http.mjs';
 import { ReviewStore } from '../server/reviews.mjs';
+import { stripeConfig } from '../server/stripeConfig.mjs';
 
 const store = new ReviewStore(process.env.REVIEW_DB_PATH ?? '.data/reviews.sqlite');
-const api = createHttpServer({ store });
+const api = createHttpServer({ store, stripe: stripeConfig() });
 api.on('close', () => store.close());
 api.listen(3001, '127.0.0.1', () => {
   console.log('Pricing review API: http://127.0.0.1:3001');
