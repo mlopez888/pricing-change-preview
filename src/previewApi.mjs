@@ -6,6 +6,7 @@ export async function fetchPreview(proposedUnitAmountCents, { signal, fetchImpl 
     signal,
   });
   const payload = await response.json();
+  if (signal?.aborted) throw new DOMException('Preview superseded.', 'AbortError');
   if (!response.ok) throw new Error(payload.error?.message ?? 'Preview unavailable.');
   return payload;
 }

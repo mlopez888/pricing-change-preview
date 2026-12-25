@@ -34,7 +34,7 @@ function App() {
     setError(null);
     setPreview(null);
     fetchPreview(cents, { signal: controller.signal })
-      .then(result => { setPreview(result); setLoading(false); })
+      .then(result => { if (!controller.signal.aborted) { setPreview(result); setLoading(false); } })
       .catch(cause => {
         if (controller.signal.aborted) return;
         setError(cause.message || 'Preview unavailable.');
