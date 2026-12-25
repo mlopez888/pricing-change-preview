@@ -6,7 +6,7 @@ import { createPreview } from '../server/preview.mjs';
 const fixtures = { northstar: { subscriptionId: 'sub_Fictional1', customerId: 'cus_Fictional1' },
   fieldnotes: { subscriptionId: 'sub_Fictional8', customerId: 'cus_Fictional8' } };
 
-function fakeStripe({ mismatch = false, extraLine = false } = {}) {
+function fakeStripe({ mismatch = false, extraLine = false, unrelatedLine = false } = {}) {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
@@ -22,9 +22,13 @@ function fakeStripe({ mismatch = false, extraLine = false } = {}) {
     else {
       const proposed = Boolean(options.body.get('subscription_details[items][0][price_data][unit_amount]'));
       const total = quantity * (proposed ? 2500 : 2000) + (mismatch && proposed ? 100 : 0);
+      const subscriptionId = eight ? 'sub_Fictional8' : 'sub_Fictional1';
+      const itemId = eight ? 'si_Fictional8' : 'si_Fictional1';
       data = { livemode: false, currency: 'usd', customer: eight ? 'cus_Fictional8' : 'cus_Fictional1', total,
         automatic_tax: { enabled: false }, total_taxes: [], total_discount_amounts: [], discounts: [],
-        lines: { has_more: false, data: [{ quantity, amount: total }, ...(extraLine ? [{ quantity: 1, amount: 100 }] : [])] } };
+        lines: { has_more: false, data: [{ quantity, amount: total, currency: 'usd', discounts: [], discount_amounts: [], taxes: [],
+          parent: unrelatedLine ? { type: 'invoice_item_details' } : { type: 'subscription_item_details', subscription_item_details: { subscription: subscriptionId, subscription_item: itemId, invoice_item: null, proration: false } } },
+          ...(extraLine ? [{ quantity: 1, amount: 100 }] : [])] } };
     }
     return { ok: true, headers: { get: () => 'req_Fictional' }, json: async () => data };
   };
@@ -64,6 +68,8 @@ test('reports mismatches and uncomparable invoices without blessing simulated am
   const extra = await verifyPreview(input, { key: 'sk_test_123456789012', fixtures, fetchImpl: fakeStripe({ extraLine: true }).fetchImpl });
   assert.equal(extra.results[0].status, 'uncomparable');
   assert.equal(extra.results[0].stripe, undefined);
+  const unrelated = await verifyPreview(input, { key: 'sk_test_123456789012', fixtures, fetchImpl: fakeStripe({ unrelatedLine: true }).fetchImpl });
+  assert.equal(unrelated.results[0].status, 'uncomparable');
 });
 
 test('stale preview and missing configuration fail before Stripe calls', async () => {

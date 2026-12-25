@@ -25,14 +25,18 @@ export function fixtureEntries(value) {
   return value;
 }
 
-function assertInvoice(invoice, expectedCustomer, expectedQuantity) {
+function assertInvoice(invoice, expectedCustomer, expectedSubscription, expectedItem, expectedQuantity) {
   const lines = invoice?.lines;
+  const line = lines?.data?.[0];
+  const parent = line?.parent?.subscription_item_details;
   if (invoice?.livemode !== false || invoice?.currency !== 'usd' || invoice?.customer !== expectedCustomer ||
       invoice?.automatic_tax?.enabled || invoice?.total_taxes?.length || invoice?.total_discount_amounts?.length ||
       invoice?.discounts?.length || !lines || lines.has_more || lines.data?.length !== 1 ||
       !Number.isSafeInteger(invoice.total) || invoice.total < 0 ||
-      lines.data[0]?.quantity !== expectedQuantity || lines.data[0]?.amount !== invoice.total ||
-      lines.data[0]?.parent?.subscription_item_details?.proration) {
+      line?.currency !== 'usd' || line?.quantity !== expectedQuantity || line?.amount !== invoice.total ||
+      line?.discount_amounts?.length || line?.discounts?.length || line?.taxes?.length ||
+      line?.parent?.type !== 'subscription_item_details' || parent?.subscription !== expectedSubscription ||
+      parent?.subscription_item !== expectedItem || parent?.invoice_item || parent?.proration !== false) {
     throw new VerificationError(422, 'UNCOMPARABLE_INVOICE', 'Stripe returned an invoice with adjustments, tax, discounts, additional lines, or unexpected subscription details.');
   }
   return invoice.total;
@@ -97,8 +101,8 @@ export async function verifyPreview(body, { key, fixtures, fetchImpl = fetch } =
         'subscription_details[items][0][price_data][unit_amount]': String(preview.proposedUnitAmountCents),
         'subscription_details[proration_behavior]': 'none',
       }, fetchImpl });
-      const currentCents = assertInvoice(current.data, fixture.customerId, item.quantity);
-      const proposedCents = assertInvoice(proposed.data, fixture.customerId, item.quantity);
+      const currentCents = assertInvoice(current.data, fixture.customerId, fixture.subscriptionId, item.id, item.quantity);
+      const proposedCents = assertInvoice(proposed.data, fixture.customerId, fixture.subscriptionId, item.id, item.quantity);
       results.push({ customerId: row.customerId, status: currentCents === row.currentAmountCents && proposedCents === row.proposedAmountCents ? 'match' : 'mismatch',
         simulated: { currentAmountCents: row.currentAmountCents, proposedAmountCents: row.proposedAmountCents },
         stripe: { currentAmountCents: currentCents, proposedAmountCents: proposedCents },
