@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown, CircleAlert, Ci
 import { fetchPreview } from './previewApi.mjs';
 import { centsFromPrice, percentChangeLabel } from './price.mjs';
 import { ReviewSection } from './ReviewSection.jsx';
+import { StripeVerification } from './StripeVerification.jsx';
 import './style.css';
 
 const money = cents => cents == null ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
@@ -83,6 +84,7 @@ function App() {
           <div className="notice"><div className="noticeicon"><ShieldCheck size={15}/></div><div><b>Simulated preview · Stripe has not verified these amounts</b><p>{preview.assumptions.join(' ')}</p></div><span className="quiet">Next invoices only</span></div>
         </>}
         <div className="bottomrow"><span><span className="greendot"/> No billing changes are scheduled or applied</span><button className="button primary" disabled={!preview} onClick={() => document.getElementById('decision').scrollIntoView({ behavior: 'smooth' })}>Continue to decision <ArrowDownRight size={15}/></button></div>
+        <StripeVerification preview={preview}/>
         <ReviewSection preview={preview} onRefreshPreview={() => setRetry(value => value + 1)}/>
         <footer>Ledgerly is a fictional demo and is not affiliated with Stripe. No billing changes are sent to Stripe.</footer>
       </section>

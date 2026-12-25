@@ -8,7 +8,15 @@ The response identifies `operation: "next_invoice_price_review"`, the fictional 
 
 Supported local calculations cover one active monthly USD licensed item with a fixed positive quantity, no tax or proration, and an optional integer percentage discount. They multiply unit cents by quantity and round the discounted line total once. These are local assumptions, not a reproduction of all Stripe invoice behavior.
 
-Malformed proposals return HTTP 400 with `INVALID_PROPOSED_PRICE`; malformed JSON returns `INVALID_JSON`. The HTTP layer returns 405 for a wrong method, 415 for a non-JSON request, and 413 for an oversized body. Unsupported customer configurations return HTTP 200 with a row warning and no proposed amount. The API does not schedule or apply a subscription change. Stripe test-mode verification is a later, required milestone.
+Malformed proposals return HTTP 400 with `INVALID_PROPOSED_PRICE`; malformed JSON returns `INVALID_JSON`. The HTTP layer returns 405 for a wrong method, 415 for a non-JSON request, and 413 for an oversized body. Unsupported customer configurations return HTTP 200 with a row warning and no proposed amount. The API does not schedule or apply a subscription change.
+
+## Stripe test-mode comparison
+
+`POST /api/stripe-verifications` accepts exactly `{ "proposedUnitAmountCents": 2500, "snapshotId": "sha256:<current preview ID>" }`. It is opt-in and requires a server-side `sk_test_` secret and a local ignored fixture map. Missing or live keys return `TEST_KEY_REQUIRED` before any Stripe request. A changed snapshot returns HTTP 409 `STALE_PREVIEW`. No credential is accepted in the request body or sent to the browser.
+
+The server retrieves each configured discount-free fictional subscription, checks it against the local case, and calls Stripe’s `POST /v1/invoices/create_preview` for the current subscription and a proposed inline monthly price. It preserves the existing item ID and quantity and sets `subscription_details.proration_behavior=none`. It requests `preview_mode=next`. Only an invoice with one USD line, the expected quantity, no proration, tax, discount, or other adjustment is comparable. Its `total` is compared with the local current and proposed amount separately.
+
+The response has the local `snapshotId`, separate `{ kind: "stripe_test_mode_comparison", apiVersion, checkedAt }` provenance, and per-customer results: `match`, `mismatch`, or `uncomparable`. Comparable results contain exact simulated and Stripe cent amounts plus the Stripe request IDs. Uncomparable results contain a reason and no Stripe amount claim. A missing fixture produces no result for that row. This endpoint does not write to SQLite, change a prior review, create an invoice, or update a subscription. Fixture creation is a separate explicit test-mode setup script.
 
 ## Review decisions
 
