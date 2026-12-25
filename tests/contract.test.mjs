@@ -12,4 +12,5 @@ test('preview request rejects malformed and unsafe amounts', () => {
     assert.throws(() => parsePreviewRequest({ proposedUnitAmountCents: value }), { code: 'INVALID_PROPOSED_PRICE' });
   }
   assert.throws(() => parsePreviewRequest(null), { code: 'INVALID_PROPOSED_PRICE' });
+  assert.throws(() => parsePreviewRequest({ proposedUnitAmountCents: 2500, customers: [] }), { code: 'INVALID_PROPOSED_PRICE' });
 });

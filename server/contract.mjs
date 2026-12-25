@@ -9,6 +9,10 @@ export class PreviewRequestError extends Error {
 }
 
 export function parsePreviewRequest(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || !Object.hasOwn(body, 'proposedUnitAmountCents')) {
+    throw new PreviewRequestError('Send only proposedUnitAmountCents in the request body.');
+  }
   const cents = body?.proposedUnitAmountCents;
   if (!Number.isSafeInteger(cents) || cents < 1 || cents > MAX_UNIT_AMOUNT_CENTS) {
     throw new PreviewRequestError(`proposedUnitAmountCents must be an integer from 1 to ${MAX_UNIT_AMOUNT_CENTS}.`);
