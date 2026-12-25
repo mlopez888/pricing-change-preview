@@ -6,3 +6,7 @@ export function reviewAppliesToPreview(review, preview) {
 export function reviewDraftKey({ proposedUnitAmountCents, snapshotId, decision, rationale }) {
   return JSON.stringify({ proposedUnitAmountCents, snapshotId, decision, rationale: rationale.trim() });
 }
+
+export function isDuplicateDraft(review, draft) {
+  return Boolean(review && draft && reviewDraftKey(review) === reviewDraftKey(draft));
+}

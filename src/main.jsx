@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown, CircleAlert, CircleHelp, Clock3, Command, Ellipsis, FileText, LayoutDashboard, LifeBuoy, Settings2, ShieldCheck, Sparkles, Users, WalletCards } from 'lucide-react';
 import { fetchPreview } from './previewApi.mjs';
 import { centsFromPrice, percentChangeLabel } from './price.mjs';
+import { ReviewSection } from './ReviewSection.jsx';
 import './style.css';
 
 const money = cents => cents == null ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
@@ -80,7 +81,8 @@ function App() {
           {excluded > 0 && <div className="warning-banner" role="note"><CircleAlert size={16}/><div><b>{excluded} {excluded === 1 ? 'customer needs' : 'customers need'} a closer look</b><p>Unsupported subscriptions have no proposed amount and are excluded from the simulated cohort change.</p></div></div>}
           <div className="notice"><div className="noticeicon"><ShieldCheck size={15}/></div><div><b>Simulated preview · Stripe has not verified these amounts</b><p>{preview.assumptions.join(' ')}</p></div><span className="quiet">Next invoices only</span></div>
         </>}
-        <div className="bottomrow"><span><span className="greendot"/> Changes in this demo are not saved or applied</span><button className="button primary" disabled title="Review decisions are coming in a later milestone">Decision recording · upcoming</button></div>
+        <div className="bottomrow"><span><span className="greendot"/> No billing changes are scheduled or applied</span><button className="button primary" disabled={!preview} onClick={() => document.getElementById('decision').scrollIntoView({ behavior: 'smooth' })}>Continue to decision <ArrowDownRight size={15}/></button></div>
+        <ReviewSection preview={preview} onRefreshPreview={() => setRetry(value => value + 1)}/>
         <footer>Ledgerly is a fictional demo and is not affiliated with Stripe. No billing changes are sent to Stripe.</footer>
       </section>
     </main>

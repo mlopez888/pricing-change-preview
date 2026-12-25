@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchLatestReview, fetchReviewByRequestKey, recordReview } from '../src/reviewApi.mjs';
-import { reviewAppliesToPreview, reviewDraftKey } from '../src/reviewState.mjs';
+import { isDuplicateDraft, reviewAppliesToPreview, reviewDraftKey } from '../src/reviewState.mjs';
 import { createPreview } from '../server/preview.mjs';
 import { scenario } from '../server/scenario.mjs';
 
@@ -18,6 +18,9 @@ test('draft identity changes with decision or rationale but ignores surrounding 
   const draft = { proposedUnitAmountCents: 2500, snapshotId: 'abc', decision: 'approve', rationale: 'Looks good.' };
   assert.equal(reviewDraftKey({ ...draft, rationale: ' Looks good. ' }), reviewDraftKey(draft));
   assert.notEqual(reviewDraftKey({ ...draft, decision: 'reject' }), reviewDraftKey(draft));
+  assert.equal(isDuplicateDraft(draft, { ...draft, rationale: ' Looks good. ' }), true);
+  assert.equal(isDuplicateDraft(draft, { ...draft, rationale: 'Needs another look.' }), false);
+  assert.equal(isDuplicateDraft(draft, { ...draft, proposedUnitAmountCents: 3000 }), false);
 });
 
 test('review client sends a save and retrieves latest or request-key result', async () => {
