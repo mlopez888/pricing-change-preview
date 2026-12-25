@@ -13,13 +13,14 @@ test('supported single-item monthly subscriptions keep their quantity and percen
 test('fixed coupon produces a blocking warning with merchant-facing detail', () => {
   assert.deepEqual(eligibilityWarnings(scenario.customers[6]), [{
     code: 'FIXED_AMOUNT_COUPON_UNSUPPORTED', severity: 'blocking',
-    message: 'This customer has a fixed $5.00 coupon. Review its next invoice in Stripe test mode.',
+    message: 'This customer has a fixed $5.00 coupon. This local preview cannot estimate its next invoice; check the coupon separately in Stripe test mode.',
   }]);
 });
 
 test('unsupported billing configurations get stable warning codes', () => {
   const cases = [
     [{ status: 'paused' }, 'SUBSCRIPTION_NOT_ACTIVE'],
+    [{ trialEndDate: '2025-06-30' }, 'TRIAL_UNSUPPORTED'],
     [{ currency: 'eur' }, 'CURRENCY_UNSUPPORTED'],
     [{ interval: 'year' }, 'INTERVAL_UNSUPPORTED'],
     [{ itemCount: 2 }, 'MULTIPLE_ITEMS_UNSUPPORTED'],
