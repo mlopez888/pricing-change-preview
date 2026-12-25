@@ -21,6 +21,9 @@ test('draft identity changes with decision or rationale but ignores surrounding 
   assert.equal(isDuplicateDraft(draft, { ...draft, rationale: ' Looks good. ' }), true);
   assert.equal(isDuplicateDraft(draft, { ...draft, rationale: 'Needs another look.' }), false);
   assert.equal(isDuplicateDraft(draft, { ...draft, proposedUnitAmountCents: 3000 }), false);
+  assert.equal(isDuplicateDraft(draft, { ...draft, snapshotId: 'different' }), false);
+  assert.equal(isDuplicateDraft(draft, { ...draft, decision: 'reject' }), false);
+  assert.equal(isDuplicateDraft(draft, { ...draft, rationale: null }), false);
 });
 
 test('review client sends a save and retrieves latest or request-key result', async () => {

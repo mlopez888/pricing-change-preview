@@ -8,5 +8,6 @@ export function reviewDraftKey({ proposedUnitAmountCents, snapshotId, decision, 
 }
 
 export function isDuplicateDraft(review, draft) {
-  return Boolean(review && draft && reviewDraftKey(review) === reviewDraftKey(draft));
+  return Boolean(review && draft && typeof review.rationale === 'string' && typeof draft.rationale === 'string' &&
+    reviewDraftKey(review) === reviewDraftKey(draft));
 }

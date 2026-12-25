@@ -17,11 +17,12 @@ function customerTag(input) {
 
 function App() {
   const [priceText, setPriceText] = React.useState('25');
-  const [preview, setPreview] = React.useState(null);
+  const [previewResponse, setPreview] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
   const [retry, setRetry] = React.useState(0);
   const cents = centsFromPrice(priceText);
+  const preview = previewResponse?.proposedUnitAmountCents === cents ? previewResponse : null;
 
   React.useEffect(() => {
     if (cents === null) {

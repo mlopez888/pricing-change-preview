@@ -18,6 +18,8 @@ Short notes for explaining Milestone 3. The fictional scenario is frozen as of J
 | --- | --- | --- |
 | After saving, the same decision and rationale could be submitted again from the form. | The form checked only validity and pending state after a successful save. | Disable recording when the draft matches the latest saved decision for that snapshot. `tests/reviewClient.test.mjs` covers matching and changed drafts. |
 | A review storage failure returned “Preview unavailable.” | The HTTP catch path used one generic message for preview and review routes. | Return “Review storage unavailable.” for review routes and retain HTTP 500. `tests/http.test.mjs` injects a failed save. |
+| An AI-assisted PR review found a render where a newly typed price could appear beside the previous preview's “Saved decision” label. | The previous preview was cleared in a React effect after rendering the new input. | Derive the current preview from the typed price during render, so an unmatched preview is unavailable immediately. A Chrome check of a $30 → $31 edit showed “Earlier saved decision.” |
+| An AI-assisted PR review found that request-key recovery could report success for an inconsistent pending request. | Recovery accepted any review returned for the stored key without comparing its decision fields. | Compare proposal, snapshot ID, decision, and rationale before confirming the save. `tests/reviewClient.test.mjs` covers mismatch cases. |
 
 ## Open questions and limitations
 

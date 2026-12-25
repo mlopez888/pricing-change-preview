@@ -11,7 +11,9 @@ const recordedAtLabel = value => `${new Date(value).toLocaleString('en-US', { da
 function readPending() {
   try {
     const value = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-    return value && typeof value.idempotencyKey === 'string' ? value : null;
+    return value && typeof value.idempotencyKey === 'string' && typeof value.snapshotId === 'string' &&
+      Number.isSafeInteger(value.proposedUnitAmountCents) && ['approve', 'reject'].includes(value.decision) &&
+      typeof value.rationale === 'string' ? value : null;
   } catch { return null; }
 }
 function clearPending() { sessionStorage.removeItem(STORAGE_KEY); }
@@ -40,6 +42,13 @@ export function ReviewSection({ preview, onRefreshPreview }) {
         const review = await fetchReviewByRequestKey(pending.idempotencyKey);
         if (!active) return;
         if (review) {
+          if (!isDuplicateDraft(review, pending)) {
+            clearPending();
+            setPending(null);
+            setSaveState('error');
+            setSaveError('The stored retry key belongs to a different decision. This attempted decision was not confirmed; start a new review.');
+            return;
+          }
           // A newer review may already exist. Reload latest instead of replacing it with this retry.
           try {
             const newest = await fetchLatestReview();
