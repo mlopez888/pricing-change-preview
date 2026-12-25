@@ -2,6 +2,7 @@ import { scenario as seededScenario } from './scenario.mjs';
 import { parsePreviewRequest } from './contract.mjs';
 import { calculateInvoiceCents } from './calculation.mjs';
 import { eligibilityWarnings } from './eligibility.mjs';
+import { snapshotIdFor } from './snapshot.mjs';
 
 export function createPreview(request, scenario = seededScenario) {
   const proposedUnitAmountCents = parsePreviewRequest(request);
@@ -37,7 +38,7 @@ export function createPreview(request, scenario = seededScenario) {
     deltaCents: included.reduce((sum, row) => sum + row.deltaCents, 0),
   };
 
-  return {
+  const preview = {
     scenarioId: scenario.id, asOfDate: scenario.asOfDate,
     operation: scenario.operation, currency: scenario.currency,
     currentUnitAmountCents: scenario.currentUnitAmountCents,
@@ -50,4 +51,5 @@ export function createPreview(request, scenario = seededScenario) {
     ],
     rows, totals,
   };
+  return { ...preview, snapshotId: snapshotIdFor(preview) };
 }
