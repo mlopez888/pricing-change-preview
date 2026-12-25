@@ -1,4 +1,5 @@
 import React from 'react';
+import { comparisonApplies } from './verificationState.mjs';
 
 const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 
@@ -19,7 +20,7 @@ export function StripeVerification({ preview }) {
     } catch (error) { setState({ kind: 'error', message: error.message }); }
   }
 
-  const current = state.payload?.snapshotId === preview?.snapshotId;
+  const current = comparisonApplies(state, preview);
   return <section className="verification-section" aria-label="Stripe sandbox comparison">
     <div className="sectionhead"><div className="step">03</div><div><h2>Optional Stripe sandbox comparison</h2><p>Compare supported fictional cases against Stripe’s test-mode next-invoice previews.</p></div></div>
     <div className="verification-panel">
