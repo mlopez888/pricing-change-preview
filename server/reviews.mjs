@@ -52,6 +52,10 @@ export class ReviewStore {
   }
 
   getById(id) { return fromRow(this.db.prepare('SELECT * FROM reviews WHERE id = ?').get(id)); }
+  getByIdempotencyKey(key) {
+    const row = this.db.prepare('SELECT * FROM reviews WHERE idempotency_key = ?').get(key);
+    return row ? { review: fromRow(row), requestFingerprint: row.request_fingerprint } : null;
+  }
   getLatest() { return fromRow(this.db.prepare('SELECT * FROM reviews ORDER BY rowid DESC LIMIT 1').get()); }
   close() { this.db.close(); }
 }
