@@ -6,6 +6,7 @@ import { scenario } from '../server/scenario.mjs';
 test('seeded preview preserves the six supported cases and excludes the coupon case', () => {
   const preview = createPreview({ proposedUnitAmountCents: 2500 });
   assert.equal(preview.operation, 'next_invoice_price_review');
+  assert.match(preview.snapshotId, /^sha256:[0-9a-f]{64}$/);
   assert.deepEqual(preview.provenance, { kind: 'simulated', verifiedByStripe: false });
   assert.equal(preview.asOfDate, '2025-06-01');
   assert.equal(preview.totals.includedCount, 6);
@@ -28,6 +29,13 @@ test('discount explanations and deterministic proposal changes', () => {
   assert.equal(preview.totals.deltaCents, 18800);
   assert.equal(preview.rows.find(row => row.customerId === 'common-ground').warnings[0].code, 'PERCENT_DISCOUNT_APPLIED');
   assert.deepEqual(preview, createPreview({ proposedUnitAmountCents: 3000 }));
+  assert.notEqual(preview.snapshotId, createPreview({ proposedUnitAmountCents: 2500 }).snapshotId);
+});
+
+test('snapshot id changes when a seeded cohort input changes', () => {
+  const baseline = createPreview({ proposedUnitAmountCents: 2500 });
+  const revisedScenario = { ...scenario, customers: [{ ...scenario.customers[0], quantity: 2 }, ...scenario.customers.slice(1)] };
+  assert.notEqual(createPreview({ proposedUnitAmountCents: 2500 }, revisedScenario).snapshotId, baseline.snapshotId);
 });
 
 test('unsupported tax case has no proposed amount and is excluded from totals', () => {
