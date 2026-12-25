@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHttpServer } from '../server/http.mjs';
+import { ReviewStore } from '../server/reviews.mjs';
+import { createPreview } from '../server/preview.mjs';
 
-async function withServer(callback) {
-  const server = createHttpServer();
+async function withServer(callback, store = null) {
+  const server = createHttpServer({ store });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try { await callback(`http://127.0.0.1:${server.address().port}`); }
   finally { await new Promise(resolve => server.close(resolve)); }
@@ -16,6 +18,25 @@ test('HTTP preview returns JSON and keeps unsupported rows unestimated', async (
   assert.equal(preview.totals.deltaCents, 9400);
   assert.equal(preview.rows.at(-1).proposedAmountCents, null);
 }));
+
+test('HTTP review save can be retried after an uncertain response', async () => {
+  const store = new ReviewStore(':memory:');
+  try {
+    await withServer(async base => {
+      const preview = createPreview({ proposedUnitAmountCents: 2500 });
+      const body = { proposedUnitAmountCents: 2500, snapshotId: preview.snapshotId, decision: 'reject', rationale: 'Need more analysis.', idempotencyKey: '11111111-1111-4111-8111-111111111111' };
+      const request = () => fetch(`${base}/api/reviews`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const first = await request();
+      assert.equal(first.status, 201);
+      const firstId = (await first.json()).review.id;
+      const retry = await request();
+      assert.equal(retry.status, 200);
+      assert.equal((await retry.json()).review.id, firstId);
+      const latest = await fetch(`${base}/api/reviews/latest`);
+      assert.equal((await latest.json()).review.id, firstId);
+    }, store);
+  } finally { store.close(); }
+});
 
 test('HTTP layer reports malformed JSON, media type, size, and missing route', async () => withServer(async base => {
   const url = `${base}/api/previews`;
