@@ -24,6 +24,7 @@ test('review routes save, replay, and retrieve an immutable snapshot', () => {
   assert.equal(retry.body.replayed, true);
   assert.equal(retry.body.review.id, first.body.review.id);
   assert.equal(handleApiRequest({ method: 'GET', pathname: '/api/reviews/latest', store }).body.review.id, first.body.review.id);
+  assert.equal(handleApiRequest({ method: 'GET', pathname: `/api/reviews/requests/${body.idempotencyKey}`, store }).body.review.id, first.body.review.id);
   assert.equal(handleApiRequest({ method: 'GET', pathname: `/api/reviews/${first.body.review.id}`, store }).body.review.id, first.body.review.id);
   store.close();
 });
