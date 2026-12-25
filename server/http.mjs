@@ -16,8 +16,9 @@ export function createHttpServer({ staticDir = null, store = null } = {}) {
         sendJson(response, result.status, result.body, result.headers);
       } catch (error) {
         const status = error.status ?? 500;
-        if (status === 500) console.error('Preview API error:', error);
-        sendJson(response, status, { error: { code: error.code ?? 'INTERNAL_ERROR', message: status === 500 ? 'Preview unavailable.' : error.message } });
+        if (status === 500) console.error('Pricing review API error:', error);
+        const unavailable = pathname.startsWith('/api/reviews') ? 'Review storage unavailable.' : 'Preview unavailable.';
+        sendJson(response, status, { error: { code: error.code ?? 'INTERNAL_ERROR', message: status === 500 ? unavailable : error.message } });
       }
       return;
     }

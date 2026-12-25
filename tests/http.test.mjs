@@ -38,6 +38,18 @@ test('HTTP review save can be retried after an uncertain response', async () => 
   } finally { store.close(); }
 });
 
+test('failed review storage returns an error instead of reporting a saved decision', async () => {
+  const store = { getByIdempotencyKey: () => null, save: () => { throw new Error('write failed'); } };
+  await withServer(async base => {
+    const preview = createPreview({ proposedUnitAmountCents: 2500 });
+    const response = await fetch(`${base}/api/reviews`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proposedUnitAmountCents: 2500, snapshotId: preview.snapshotId, decision: 'approve',
+        rationale: 'Reviewed the impact.', idempotencyKey: '11111111-1111-4111-8111-111111111111' }) });
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), { error: { code: 'INTERNAL_ERROR', message: 'Review storage unavailable.' } });
+  }, store);
+});
+
 test('HTTP layer reports malformed JSON, media type, size, and missing route', async () => withServer(async base => {
   const url = `${base}/api/previews`;
   const cases = [
