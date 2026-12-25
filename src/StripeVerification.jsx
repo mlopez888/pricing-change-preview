@@ -24,7 +24,7 @@ export function StripeVerification({ preview }) {
   return <section className="verification-section" aria-label="Stripe sandbox comparison">
     <div className="sectionhead"><div className="step">03</div><div><h2>Optional Stripe sandbox comparison</h2><p>Compare supported fictional cases against Stripe’s test-mode next-invoice previews.</p></div></div>
     <div className="verification-panel">
-      <p>The cohort above remains simulated and unverified. This separate check requires server-side sandbox fixtures. Percentage discounts and the fixed coupon are outside this comparison. Saved review snapshots keep the information known when they were recorded.</p>
+      <p>The cohort above remains a local simulation. This separate check can compare individual fictional cases; it does not verify the whole cohort. Percentage discounts and the fixed coupon are outside this comparison. Saved review snapshots keep the information known when they were recorded.</p>
       <button className="button subtle" disabled={!preview || state.kind === 'loading'} onClick={verify}>{state.kind === 'loading' ? 'Checking Stripe sandbox…' : `Compare ${eligible.length} eligible cases`}</button>
       {state.kind === 'error' && <p className="verification-error" role="alert">{state.message}</p>}
       {current && <div className="verification-results" aria-live="polite">
