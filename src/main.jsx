@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownRight, ArrowUpRight, Bell, Check, ChevronDown, CircleAlert, CircleHelp, Clock3, Command, Ellipsis, FileText, LayoutDashboard, LifeBuoy, Settings2, ShieldCheck, Sparkles, Users, WalletCards } from 'lucide-react';
 import { fetchPreview } from './previewApi.mjs';
-import { centsFromPrice } from './price.mjs';
+import { centsFromPrice, percentChangeLabel } from './price.mjs';
 import './style.css';
 
 const money = cents => cents == null ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
@@ -46,7 +46,7 @@ function App() {
   const rows = preview?.rows ?? [];
   const totals = preview?.totals;
   const excluded = totals?.excludedCount ?? 0;
-  const percentChange = preview ? Math.round((preview.proposedUnitAmountCents / preview.currentUnitAmountCents - 1) * 100) : null;
+  const percentChange = preview ? percentChangeLabel(preview.currentUnitAmountCents, preview.proposedUnitAmountCents) : null;
 
   return <div className="app">
     <aside className="sidebar">
@@ -70,7 +70,7 @@ function App() {
           <div className="changefoot"><ShieldCheck size={14}/> Next renewal only <span>·</span> No changes will be scheduled or applied</div>
         </div>
         <div className="sectionhead cohorthead" id="cohort"><div className="step">02</div><div><h2>Customer impact</h2><p>{preview ? `${rows.length} fictional subscriptions · ${totals.includedCount} estimated` : 'Fictional subscriptions · next invoice estimates'}</p></div></div>
-        <div className="summary" aria-live="polite"><div className="sumcell"><label>SUBSCRIPTIONS IN COHORT</label><b>{preview ? rows.length : '—'} <small>subscriptions</small></b></div><div className="sumcell"><label>SIMULATED NEXT-INVOICE CHANGE</label><b className={totals?.deltaCents < 0 ? 'negative-text' : 'green'}>{signedMoney(totals?.deltaCents)}</b></div><div className="sumcell"><label>PRICE CHANGE</label><b>{percentChange == null ? '—' : `${percentChange > 0 ? '+' : ''}${percentChange}%`} <small>per seat</small></b></div><div className="sumstatus"><div className={excluded ? 'statusicon attention' : 'statusicon'}>{excluded ? <CircleAlert size={14}/> : <Check size={14}/>}</div><div><b>{preview ? `${totals.includedCount} of ${rows.length} estimated` : error ? 'Preview unavailable' : 'Loading cohort'}</b><small>{excluded ? `${excluded} needs review` : 'Fictional demo data'}</small></div></div></div>
+        <div className="summary" aria-live="polite"><div className="sumcell"><label>SUBSCRIPTIONS IN COHORT</label><b>{preview ? rows.length : '—'} <small>subscriptions</small></b></div><div className="sumcell"><label>SIMULATED NEXT-INVOICE CHANGE</label><b className={totals?.deltaCents < 0 ? 'negative-text' : 'green'}>{signedMoney(totals?.deltaCents)}</b></div><div className="sumcell"><label>PRICE CHANGE</label><b>{percentChange ?? '—'} <small>per seat</small></b></div><div className="sumstatus"><div className={excluded ? 'statusicon attention' : 'statusicon'}>{excluded ? <CircleAlert size={14}/> : <Check size={14}/>}</div><div><b>{preview ? `${totals.includedCount} of ${rows.length} estimated` : error ? 'Preview unavailable' : 'Loading cohort'}</b><small>{excluded ? `${excluded} needs review` : 'Fictional demo data'}</small></div></div></div>
         <div className="tabletop"><div><b>Subscriptions</b><span className="count">{preview ? rows.length : '—'}</span></div></div>
         {loading && <div className="preview-state" role="status">Calculating simulated next-invoice estimates…</div>}
         {!loading && error && <div className="preview-state error" role="alert"><b>{cents === null ? 'Invalid proposed price' : 'Preview unavailable'}</b><p>{error}</p>{cents !== null && <button className="button subtle" onClick={() => setRetry(value => value + 1)}>Try again</button>}</div>}

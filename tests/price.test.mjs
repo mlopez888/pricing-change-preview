@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { centsFromPrice } from '../src/price.mjs';
+import { centsFromPrice, percentChangeLabel } from '../src/price.mjs';
 
 test('converts typed dollars to exact integer cents', () => {
   assert.equal(centsFromPrice('25'), 2500);
@@ -13,4 +13,11 @@ test('rejects incomplete, nonpositive, and out-of-range prices', () => {
   for (const text of ['', '0', '-1', '25.001', 'abc', '100000.01', '01', '.5']) {
     assert.equal(centsFromPrice(text), null, text);
   }
+});
+
+test('shows fractional percent changes instead of zero for one-cent differences', () => {
+  assert.equal(percentChangeLabel(2000, 2001), '+0.05%');
+  assert.equal(percentChangeLabel(2000, 1999), '−0.05%');
+  assert.equal(percentChangeLabel(2000, 2500), '+25%');
+  assert.equal(percentChangeLabel(2000, 2000), '0%');
 });
