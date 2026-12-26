@@ -9,7 +9,7 @@ export class VerificationError extends Error {
 }
 
 export function testKey(value) {
-  if (typeof value !== 'string' || !value.startsWith('sk_test_') || value.length < 16) {
+  if (typeof value !== 'string' || !/^(sk_test_|rkcs_test_)/.test(value) || value.length < 16) {
     throw new VerificationError(503, 'TEST_KEY_REQUIRED', 'Configure a Stripe sandbox secret key on the server. Live keys are never accepted.');
   }
   return value;

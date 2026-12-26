@@ -25,7 +25,13 @@ async function create(resource, fields, suffix) {
     body: new URLSearchParams(fields), signal: AbortSignal.timeout(12000),
   });
   const body = await response.json();
-  if (!response.ok || body.livemode !== false || !body.id) throw new Error(`Stripe sandbox ${resource} setup failed (${response.status}).`);
+  if (!response.ok || body.livemode !== false || !body.id) {
+    const detail = [body.error?.code, body.error?.param, body.error?.message]
+      .filter(value => typeof value === 'string')
+      .map(value => value.replace(/[A-Za-z0-9_]{16,}/g, '[redacted]').slice(0, 160))
+      .join(', ');
+    throw new Error(`Stripe sandbox ${resource} setup failed (${response.status}${detail ? `; ${detail}` : ''}).`);
+  }
   return body;
 }
 
@@ -40,9 +46,10 @@ const cases = [
 const fixtures = {};
 for (const [id, name, quantity] of cases) {
   const customer = await create('customers', { name: `${name} (fictional demo)`, 'metadata[project]': 'pricing-change-preview' }, `${id}-customer`);
+  await create(`customers/${customer.id}`, { email: `billing+${id}@example.com` }, `${id}-customer-email`);
   const subscription = await create('subscriptions', { customer: customer.id, 'items[0][price]': price.id,
     'items[0][quantity]': String(quantity), collection_method: 'send_invoice', days_until_due: '30',
-    'metadata[project]': 'pricing-change-preview' }, `${id}-subscription`);
+    'metadata[project]': 'pricing-change-preview' }, `${id}-subscription-v2`);
   if (subscription.status !== 'active') throw new Error(`Fictional ${id} subscription is not active; inspect the sandbox before retrying.`);
   fixtures[id] = { customerId: customer.id, subscriptionId: subscription.id };
 }

@@ -12,7 +12,7 @@ Malformed proposals return HTTP 400 with `INVALID_PROPOSED_PRICE`; malformed JSO
 
 ## Stripe test-mode comparison
 
-`POST /api/stripe-verifications` accepts exactly `{ "proposedUnitAmountCents": 2500, "snapshotId": "sha256:<current preview ID>" }`. It is opt-in and requires a server-side `sk_test_` secret and a local ignored fixture map. Missing or live keys return `TEST_KEY_REQUIRED` before any Stripe request. A changed snapshot returns HTTP 409 `STALE_PREVIEW`. No credential is accepted in the request body or sent to the browser.
+`POST /api/stripe-verifications` accepts exactly `{ "proposedUnitAmountCents": 2500, "snapshotId": "sha256:<current preview ID>" }`. It is opt-in and requires a server-side `sk_test_` sandbox secret or Stripe CLI claimable-sandbox `rkcs_test_` secret and a local ignored fixture map. Missing or live keys return `TEST_KEY_REQUIRED` before any Stripe request. A changed snapshot returns HTTP 409 `STALE_PREVIEW`. No credential is accepted in the request body or sent to the browser.
 
 The server retrieves each configured discount-free fictional subscription, checks it against the local case, and calls Stripe’s `POST /v1/invoices/create_preview` for the current subscription and a proposed inline monthly price. It preserves the existing item ID and quantity and sets `subscription_details.proration_behavior=none`. It requests `preview_mode=next`. Only an invoice with one USD subscription-item line belonging to the expected item, the expected quantity, and no proration, tax, discount, or other adjustment is comparable. Its `total` is compared with the local current and proposed amount separately.
 

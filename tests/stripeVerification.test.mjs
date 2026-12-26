@@ -37,6 +37,8 @@ function fakeStripe({ mismatch = false, extraLine = false, unrelatedLine = false
 
 test('rejects live keys before any Stripe request', async () => {
   assert.throws(() => testKey('sk_live_123456789012'), error => error instanceof VerificationError && error.code === 'TEST_KEY_REQUIRED');
+  assert.throws(() => testKey('rkcs_live_123456789012'), { code: 'TEST_KEY_REQUIRED' });
+  assert.equal(testKey('rkcs_test_123456789012'), 'rkcs_test_123456789012');
   const fake = fakeStripe();
   const preview = createPreview({ proposedUnitAmountCents: 2500 });
   await assert.rejects(verifyPreview({ proposedUnitAmountCents: 2500, snapshotId: preview.snapshotId },
