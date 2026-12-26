@@ -2,6 +2,8 @@
 
 A fictional SaaS merchant workspace for reviewing the **next-invoice impact** of a proposed monthly, per-seat subscription price change. This is a public portfolio demo. It does not schedule or apply billing changes and is not affiliated with Stripe.
 
+**Try it:** No hosted site is available yet. [Run the credential-free demo locally](#run-the-seeded-demo), or [read the 60-second walkthrough](docs/demo/60-second-walkthrough.md).
+
 ## 60-second walkthrough
 
 [Follow the 60-second fictional merchant walkthrough](docs/demo/60-second-walkthrough.md).
