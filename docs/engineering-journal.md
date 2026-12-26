@@ -1,6 +1,6 @@
 # Engineering journal
 
-Short notes for explaining Milestones 3 and 4. The fictional scenario is frozen as of June 1, 2025; its local amounts remain labeled simulated.
+Short notes for explaining Milestones 3–5. The fictional scenario is frozen as of June 1, 2025; its local amounts remain labeled simulated.
 
 ## Decisions
 
@@ -12,7 +12,10 @@ Short notes for explaining Milestones 3 and 4. The fictional scenario is frozen 
 | Does Approve change billing? | Apply a subscription change; record a review only | Record a decision only. The small app does not schedule changes or contact Stripe. | The review service writes only to SQLite; the UI labels the action review only. |
 | How is a previous approval displayed after an edit? | Hide it; show it as current; show it as earlier | Show the saved price and cohort summary but mark it “Earlier saved decision” unless the current preview has the same snapshot ID and price. This keeps history visible without implying approval of a new proposal. | `tests/reviewClient.test.mjs` checks changed price and seed data; desktop and mobile browser walkthroughs. |
 | What can Stripe verify without implying a billing update? | Recalculate invoices locally; preview a test subscription; update a test subscription | Use Stripe’s `create_preview` endpoint twice for a separate fictional test subscription: existing price, then an inline proposed price with the same item ID and quantity and no proration. This adds sandbox setup but never applies a change. | `tests/stripeVerification.test.mjs` checks request fields and quantity; the endpoint has no subscription update call. |
-| Which cohort cases qualify for a direct comparison? | All supported local rows; discount-free rows only | Compare only discount-free rows with one uncomplicated renewal line. Percentage coupons can change invoice totals according to their configuration, so they remain local-only until their semantics can be verified separately. Additional lines, tax, discounts, or wrong quantities become “uncomparable.” | `tests/stripeVerification.test.mjs` covers multi-seat, mismatch, and extra-line outcomes. |
+| Which cohort cases initially qualified for a direct comparison? | All supported local rows; discount-free rows only | Milestone 4 compared only discount-free rows with one uncomplicated renewal line. This avoided assuming coupon behavior before a sandbox check. | `tests/stripeVerification.test.mjs` covers the original multi-seat, mismatch, and extra-line outcomes. |
+| Which discounted case should be added? | All percentage discounts; one exact coupon fixture | Add only Common Ground: three seats and one subscription-level 15% forever coupon. Check the attached discount and coupon before comparing. This leaves Kindred and other coupon configurations local-only. | `tests/stripeVerification.test.mjs` covers the matching, unavailable, and unsupported cases. |
+| How should the attached coupon be identified? | Rely on deprecated `subscription.discount`; expand `subscription.discounts` | Use the expanded discounts array and retrieve its referenced coupon. A sandbox probe showed the legacy field was absent while the array contained the subscription discount. This adds a coupon request but checks the exact 15% scope. | The matching discounted-case test models the observed response shape. |
+| Which Stripe amount and rounding should be compared? | `amount_due`; line amount; invoice `total` | Compare `invoice.total` after the coupon. Check that the gross line and reported discount reconcile, but do not require Stripe’s discount to equal the local calculation. This exposes a one-cent rounding difference at $25.10 instead of hiding it. | Stripe sandbox observations in `docs/percentage-discount-comparison.md`; the rounding-mismatch test. |
 | Should a later Stripe comparison modify a saved decision? | Add verification to the old snapshot; keep it separate | Keep comparisons transient and keyed by the current preview snapshot ID. Prior SQLite review snapshots retain the exact simulated provenance known at save time. | Existing snapshot persistence tests and a comparison result with a separate provenance object. |
 | How should the cohort be labeled after some test cases match? | Call the cohort Stripe-verified; keep saying no amount was checked; describe the boundary | Keep “simulated preview” and state that it is not a Stripe invoice. Show per-case matches only in the separate comparison panel. This avoids a false whole-cohort claim without denying a valid individual comparison. | The UI copy and per-case result contract in `src/StripeVerification.jsx`. |
 
@@ -31,7 +34,7 @@ Short notes for explaining Milestones 3 and 4. The fictional scenario is frozen 
 ## Open questions and limitations
 
 - Actual Stripe sandbox results require a private test key and fictional subscriptions. Offline tests use mocked Stripe responses and do not establish real billing agreement.
-- Percentage discounts and fixed coupons remain outside the Stripe comparison. The app does not claim verification for them.
+- Only Common Ground's exact 15% subscription coupon is configured for the discounted Stripe comparison. Kindred's 15% case and the fixed coupon remain local-only. A one-cent Common Ground mismatch at $25.10 is reported, not marked verified.
 - Stripe’s actual upcoming invoice timing differs from the frozen June 2025 fictional dates. Comparison is for the same price and quantity under a current sandbox renewal, with extra invoice components rejected.
 - The seeded demo has no authentication, tenant isolation, or real customer ingestion. A saved review is shared within one local database.
 - Node 22's built-in `node:sqlite` API is experimental. The app depends on that runtime and prints its warning.
