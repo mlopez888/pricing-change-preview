@@ -119,7 +119,7 @@ export function ReviewSection({ preview, onRefreshPreview }) {
   const canRecord = Boolean(preview && !pending && !duplicateDraft && !inFlight.current && ['approve', 'reject'].includes(decision) && rationale.trim().length >= 8 && rationale.trim().length <= 300);
 
   return <section className="review-section" id="decision">
-    <div className="sectionhead"><div className="step">03</div><div><h2>Review decision</h2><p>Record a decision about this exact simulated preview.</p></div></div>
+    <div className="sectionhead"><div className="step">04</div><div><h2>Review decision</h2><p>Record a decision about this exact simulated preview.</p></div></div>
     {loadState === 'error' && <div className="review-alert" role="alert">Saved reviews could not be loaded. <button className="text-button" onClick={() => { setLoadState('loading'); fetchLatestReview().then(review => { setLatest(review); setLoadState('ready'); }).catch(() => setLoadState('error')); }}>Try again</button></div>}
     {loadState === 'loading' && <div className="review-alert" role="status">Checking saved reviews…</div>}
     {latest && <div className={applies ? 'saved-review current' : 'saved-review earlier'}>

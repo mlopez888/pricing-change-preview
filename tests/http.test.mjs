@@ -4,8 +4,8 @@ import { createHttpServer } from '../server/http.mjs';
 import { ReviewStore } from '../server/reviews.mjs';
 import { createPreview } from '../server/preview.mjs';
 
-async function withServer(callback, store = null) {
-  const server = createHttpServer({ store });
+async function withServer(callback, store = null, stripe = null) {
+  const server = createHttpServer({ store, stripe });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try { await callback(`http://127.0.0.1:${server.address().port}`); }
   finally { await new Promise(resolve => server.close(resolve)); }
@@ -36,6 +36,20 @@ test('HTTP review save can be retried after an uncertain response', async () => 
       assert.equal((await latest.json()).review.id, firstId);
     }, store);
   } finally { store.close(); }
+});
+
+test('Stripe route rejects live keys and malformed methods over HTTP', async () => {
+  const preview = createPreview({ proposedUnitAmountCents: 2500 });
+  await withServer(async base => {
+    const route = `${base}/api/stripe-verifications`;
+    const wrongMethod = await fetch(route);
+    assert.equal(wrongMethod.status, 405);
+    assert.equal(wrongMethod.headers.get('allow'), 'POST');
+    const response = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proposedUnitAmountCents: 2500, snapshotId: preview.snapshotId }) });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error.code, 'TEST_KEY_REQUIRED');
+  }, null, { key: 'sk_live_123456789012', fixtures: {} });
 });
 
 test('failed review storage returns an error instead of reporting a saved decision', async () => {
