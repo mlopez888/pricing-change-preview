@@ -2,6 +2,14 @@
 
 A fictional SaaS merchant workspace for reviewing the **next-invoice impact** of a proposed monthly, per-seat subscription price change. This is a public portfolio demo. It does not schedule or apply billing changes and is not affiliated with Stripe.
 
+## 60-second walkthrough
+
+[Follow the 60-second fictional merchant walkthrough](docs/demo/60-second-walkthrough.md).
+
+The credential-free cohort preview simulates six supported next invoices for a $20 to $25 per-seat proposal, including an eight-seat subscription. It excludes a seventh subscription with a fixed coupon that the local model cannot estimate. A reviewer can save a decision with an immutable copy of the proposal, inputs, outputs, warnings, and provenance; changing the proposal labels that decision as earlier, not approval of the new price.
+
+A separate Stripe sandbox comparison checks five fictional subscriptions, including one three-seat subscription with a 15% coupon. These checks compare Stripe's next-invoice `total` to each local estimate; they do not verify the seeded cohort or alter saved decisions. On a December 26, 2026 UTC recheck, all five configured cases matched at $25.00. At $25.10, the coupon case showed **simulated $64.01 versus Stripe $64.00** while the other four matched. The exact cause of that one-cent difference is still unknown, so the UI shows both amounts as a mismatch rather than calling the estimate verified. The walkthrough uses an isolated local review database; no key, sandbox IDs, or review database are included in the repository.
+
 ## Run the seeded demo
 
 Requires Node.js 22 or newer and npm. No Stripe account or credentials are needed.
