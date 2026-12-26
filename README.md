@@ -1,46 +1,56 @@
-# Pricing Change Preview
+# Pricing Change Review
 
-A fictional SaaS merchant workspace for reviewing the **next-invoice impact** of a proposed monthly, per-seat subscription price change. This is a public portfolio demo. It does not schedule or apply billing changes and is not affiliated with Stripe.
+A SaaS merchant considering a per-seat subscription price increase needs to see who will pay more on the next invoice—and which bills need a closer look—before recording a decision. This fictional, review-only workspace compares **simulated** next-invoice amounts across seven subscriptions and saves an immutable Approve or Reject snapshot. It never schedules or applies a price change. This public portfolio project is not affiliated with Stripe.
 
-## 60-second walkthrough
+**Observed edge case:** at $25.10 per seat, the local three-seat, 15% coupon estimate is **$64.01**, while Stripe’s sandbox next-invoice `total` is **$64.00**. The precise cause of the one-cent difference is unknown; the UI reports a mismatch rather than calling that estimate verified.
 
-[Follow the 60-second fictional merchant walkthrough](docs/demo/60-second-walkthrough.md).
+[60-second walkthrough](docs/demo/60-second-walkthrough.md) · [Five-case sandbox record](docs/percentage-discount-comparison.md) · [Engineering journal](docs/engineering-journal.md) · [Quickstart](#quickstart)
 
-The credential-free cohort preview simulates six supported next invoices for a $20 to $25 per-seat proposal, including an eight-seat subscription. It excludes a seventh subscription with a fixed coupon that the local model cannot estimate. A reviewer can save a decision with an immutable copy of the proposal, inputs, outputs, warnings, and provenance; changing the proposal labels that decision as earlier, not approval of the new price.
+![Fictional review workspace showing a $20 to $25 per-seat proposal, seven subscriptions, a simulated $94 next-invoice increase, and an eight-seat customer](docs/demo/review-workspace.jpg)
 
-A separate Stripe sandbox comparison checks five fictional subscriptions, including one three-seat subscription with a 15% coupon. These checks compare Stripe's next-invoice `total` to each local estimate; they do not verify the seeded cohort or alter saved decisions. On a December 26, 2026 UTC recheck, all five configured cases matched at $25.00. At $25.10, the coupon case showed **simulated $64.01 versus Stripe $64.00** while the other four matched. The exact cause of that one-cent difference is still unknown, so the UI shows both amounts as a mismatch rather than calling the estimate verified. The walkthrough uses an isolated local review database; no key, sandbox IDs, or review database are included in the repository.
+The fictional $20 → $25 proposal estimates six subscriptions and a **+$94** next-invoice cohort change. Fieldnotes’ eight seats are preserved in its $160 → $200 estimate. The seventh subscription has a fixed coupon and no proposed amount; it is excluded from the aggregate.
 
-## Run the seeded demo
+## Engineering choices
 
-Requires Node.js 22 or newer and npm. No Stripe account or credentials are needed.
+- **Exclude unsupported bills:** a fixed coupon produces a warning and no proposed amount, so the cohort total never includes a guessed bill.
+- **Preserve what was reviewed:** SQLite stores the server-generated proposal, cohort inputs, outputs, warnings, and provenance as an append-only decision snapshot. A changed proposal labels an old decision as earlier.
+- **Retry uncertain saves safely:** the client retains the exact pending request; the server uses an idempotency key and fingerprint so the same request can be recovered without creating a second decision or accepting changed content. The [journal](docs/engineering-journal.md) records the tradeoffs and tests.
+
+<details>
+<summary>See the $25.10 sandbox mismatch</summary>
+
+![Stripe sandbox comparison showing Common Ground's simulated $64.01 beside Stripe invoice.total $64.00, with request IDs collapsed](docs/demo/stripe-mismatch.jpg)
+
+</details>
+
+## Quickstart
+
+Requires Node.js 22 or newer and npm. **No Stripe account or credentials are needed.**
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. `npm run dev` starts both the UI and the local API. For a built demo, run `npm run build` and `npm run preview`. Run `npm test` for the calculation, eligibility, persistence, retry, API, and failure checks. Node 22's built-in SQLite module prints an experimental-feature warning.
+Open the local URL printed by Vite. `npm run dev` starts the UI and local API. Run `npm test` and `npm run build` for the offline checks and production build. Node 22’s built-in SQLite module prints an experimental-feature warning.
 
-The demo uses seven fictional subscriptions. The backend estimates six supported cases with integer cents and preserves their seat quantities. A seventh has a fixed coupon: its proposed amount is unavailable and it is excluded from cohort totals. Percentage discounts apply to the full line and round once to the nearest cent. The cohort estimates remain **simulated**; the separate sandbox comparison checks only configured fictional subscriptions.
-
-The preview API accepts only a proposed price in cents. Reviewers can save Approve or Reject with a rationale against the exact server-generated preview. SQLite stores the full immutable snapshot at `.data/reviews.sqlite` (override with `REVIEW_DB_PATH`); that directory is ignored by Git. Reloading shows the latest saved decision, and editing the proposal marks it as an earlier decision. An approval records a review only; it never updates a subscription or calls Stripe. See [the API contract](docs/preview-api.md) and [engineering journal](docs/engineering-journal.md) for the contract, decisions, and limitations.
+The seeded scenario is frozen **as of June 1, 2025**; its fictional renewal dates are scenario dates, not claims about today’s invoices. The backend uses integer cents and preserves seat quantities. Percentage discounts apply to the full line and round once. The cohort remains simulated even after a separate sandbox comparison. Decisions are stored in ignored `.data/reviews.sqlite` (override with `REVIEW_DB_PATH`). An approval records a review only. See the [API contract](docs/preview-api.md).
 
 ## Optional Stripe sandbox comparison
 
-The public demo works without Stripe. To compare four **separate**, fictional, discount-free subscriptions and one fictional three-seat subscription with a 15% coupon against Stripe’s test-mode next-invoice preview, create a sandbox and put `STRIPE_SECRET_KEY=sk_test_...` in an ignored `.env.local` file. The CLI's anonymous claimable sandbox also works with its temporary `rkcs_test_` key, which expires after seven days unless claimed. Never use a live key or real customers. Then run:
+The separate check covers **five fictional test subscriptions**: four discount-free cases and one three-seat subscription with exactly one subscription-level 15% forever coupon. Each has one USD monthly licensed item with fixed quantity, no tax, proration, pending changes, or extra invoice lines. The app compares Stripe’s next-invoice `invoice.total` with each local current and proposed estimate; it does not verify the seeded cohort, Kindred’s separate discount case, or the fixed coupon. At $25.00 all five configured cases matched; at $25.10 four matched and the coupon case showed the one-cent mismatch above. [The comparison record](docs/percentage-discount-comparison.md) documents the observed amounts and limits.
+
+To repeat it, use only a Stripe sandbox or test-mode secret in ignored `.env.local` as `STRIPE_SECRET_KEY=sk_test_...` (or the CLI’s temporary `rkcs_test_` key). Never use a live key or real customers. Run the fixture setup once per sandbox, then start the built app:
 
 ```sh
+npm run build
 node --env-file=.env.local scripts/create-stripe-fixtures.mjs
 node --env-file=.env.local scripts/add-discount-fixture.mjs
 node --env-file=.env.local server/start.mjs
 ```
 
-Build first with `npm run build`, then open the printed URL and select **Compare configured cases**. The first setup command creates one test product and price and four fictional customers and subscriptions. The second adds one three-seat fictional subscription with a 15% forever coupon, preserving the four existing fixtures. Their IDs stay in ignored `.data/stripe-fixtures.json`. The app’s verification route only retrieves subscriptions, coupons, and invoice previews. It does not apply a price change. Run each setup command once per sandbox cohort; both refuse to overwrite their saved case. Setup run IDs under `.data/` support retries with Stripe idempotency keys. Keep the private key on the server, and do not check `.env.local` or `.data/` into Git.
+Select **Compare configured cases**. Setup scripts refuse to overwrite saved fixtures; their IDs and retry run IDs stay under ignored `.data/`. The comparison route retrieves test subscriptions, coupons, and invoice previews only. It never updates billing or changes a saved review snapshot. The CLI’s anonymous sandbox key expires after seven days unless claimed.
 
-The comparison is deliberately narrower than the simulated cohort: one USD monthly licensed item with fixed quantity, no tax, pending changes, or extra invoice lines. Four cases have no discount; Common Ground has exactly one subscription-level 15% forever coupon. Stripe’s previewed invoice `total` after discount is compared to the simulated current and proposed amounts separately. The app checks the coupon, quantity, gross line, and discount arithmetic, then shows matches, mismatches, and uncomparable invoices explicitly. A comparison does not change a saved review snapshot or mark the full simulated cohort as verified. At $25.10 per seat, the local three-seat discount estimate differs from Stripe’s sandbox preview by one cent; see the recorded result. The frozen June 2025 scenario dates are illustrative; Stripe sandbox previews use the sandbox subscription’s actual next invoice at the time of the check.
+## Scope and authorship
 
-See the [original four-case comparison](docs/stripe-sandbox-verification.md) and [percentage-discount comparison](docs/percentage-discount-comparison.md) for actual test runs and their limits.
-
-This is a local, single-workspace portfolio demo with fictional customers. It has no authentication or tenant isolation, so do not deploy it as a shared service or enter real customer information.
-
-The seeded scenario is frozen **as of June 1, 2025**. Its fictional next-invoice dates fall later that month. They are scenario dates, not claims about today's upcoming invoices.
+This is a local, single-workspace demo with no authentication, tenant isolation, real customer ingestion, or production use. Matthew Lopez directed the product scope, constraints, and review criteria and reviewed the resulting behavior and PRs. AI assistants contributed code, tests, documentation, and AI-assisted reviews; those reviews were not human peer review.
