@@ -38,7 +38,7 @@ export function StripeVerification({ preview }) {
                 <span>Current: simulated {money(result.simulated.currentAmountCents)} · Stripe {money(result.stripe.currentAmountCents)}</span>
                 <span>Proposed: simulated {money(result.simulated.proposedAmountCents)} · Stripe {money(result.stripe.proposedAmountCents)}</span>
                 {result.discountPercent > 0 && <span>Stripe gross / coupon: current {money(result.stripe.currentGrossCents)} / −{money(result.stripe.currentDiscountCents)}; proposed {money(result.stripe.proposedGrossCents)} / −{money(result.stripe.proposedDiscountCents)}</span>}
-                <small>Stripe request IDs: {result.requestIds.current ?? 'unavailable'}, {result.requestIds.proposed ?? 'unavailable'}</small></>}</li>;
+                <details className="snapshot-details"><summary>Stripe request IDs</summary><small>{result.requestIds.current ?? 'unavailable'}, {result.requestIds.proposed ?? 'unavailable'}</small></details></>}</li>;
         })}</ul>
       </div>}
     </div>
